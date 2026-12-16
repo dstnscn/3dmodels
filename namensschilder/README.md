@@ -8,9 +8,9 @@ Zwei Namensschilder für die Bambus-Aufbewahrungskisten von Collin und Logan. Gr
 
 | Datei | Beschreibung |
 |---|---|
-| `models/Namensschild_Collin.3mf` | Druckmodell Collin |
-| `models/Namensschild_Logan.3mf` | Druckmodell Logan |
-| `models/*.stl` | dieselben Modelle als STL |
+| `models/Namensschild_Collin.3mf` | Druckmodell Collin, zweifarbig (Platte + Schrift als Teile) |
+| `models/Namensschild_Logan.3mf` | Druckmodell Logan, zweifarbig |
+| `models/*_Platte.stl`, `models/*_Schrift.stl` | die beiden Teile einzeln als STL |
 | `vector/*.svg` | 2D-Konturen (Platte + Relief) |
 | `source/make_namensschilder.py` | parametrisches Skript (manifold3d, trimesh, shapely, matplotlib) |
 
@@ -24,7 +24,8 @@ Zwei Namensschilder für die Bambus-Aufbewahrungskisten von Collin und Logan. Gr
 ## Drucktipps
 
 - Flach aufs Bett, keine Stützen nötig
-- Zweifarbig: Farbwechsel bei 3,0 mm Höhe (bei 0,2 mm Schichthöhe vor Schicht 16) – Platte z. B. Holz-/Beige-PLA, Schrift dunkel
+- Zweifarbig per AMS/BMCU: Die 3MF enthält ein Objekt mit zwei Teilen – „Platte“ ist Filament 1, „Schrift“ (inkl. Rand) Filament 2. In Bambu Studio/OrcaSlicer einfach öffnen und den Slots die gewünschten Farben geben (z. B. Beige + Dunkelblau).
+- Ohne Mehrfarbeinheit: Farbwechsel bei 3,0 mm Höhe (bei 0,2 mm Schichthöhe vor Schicht 16)
 - 0,2 mm Schichthöhe, 3 Wände, 15 % Infill
 - Befestigung mit Kabelbindern durch die Bambusstreben oder alternativ mit doppelseitigem Klebeband (Schlitze dann einfach ignorieren)
 

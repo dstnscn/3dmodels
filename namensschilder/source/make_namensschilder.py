@@ -1,9 +1,12 @@
 """Namensschilder für Aufbewahrungskisten (Collin, Logan).
 
 Grundplatte mit erhabenem Schriftzug und Rand, dazu zwei Schlitze für
-Kabelbinder. Erzeugt models/<Name>.(3mf|stl) und vector/<Name>.svg.
+Kabelbinder. Erzeugt pro Name eine zweifarbige 3MF (Bambu Studio / OrcaSlicer:
+ein Objekt aus zwei Teilen, Platte = Filament 1, Schrift + Rand = Filament 2),
+STLs der beiden Teile und ein SVG.
 Benötigt: manifold3d, trimesh, shapely, matplotlib, numpy
 """
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -80,14 +83,65 @@ def build(name):
     rim = outer.difference(outer.buffer(-RIM_W))
     txt = text_shape(name)
     relief = unary_union([rim, txt])
-    body = extrude(plate, T_BASE) + extrude(relief, T_RELIEF + 0.01, T_BASE - 0.01)
-    return body, plate, relief
+    return extrude(plate, T_BASE), extrude(relief, T_RELIEF, T_BASE), plate, relief
 
 
 def to_trimesh(m):
     mesh = m.to_mesh()
     return trimesh.Trimesh(vertices=np.array(mesh.vert_properties)[:, :3],
                            faces=np.array(mesh.tri_verts))
+
+
+COLORS = ["#D9B382", "#2F3A4A"]   # Anzeigefarben Platte / Schrift
+BED_CENTER = (128.0, 128.0)        # Bambu P1S/X1
+
+
+def mesh_xml(tm, oid, name, pid_index):
+    v = "".join(f'<vertex x="{x:.4f}" y="{y:.4f}" z="{z:.4f}"/>' for x, y, z in tm.vertices)
+    t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in tm.faces)
+    return (f'<object id="{oid}" name="{name}" type="model" pid="1" pindex="{pid_index}">'
+            f'<mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh></object>')
+
+
+def write_3mf(path, name, parts):
+    """parts: [(Teilname, trimesh, Filament-Nr. ab 1)]"""
+    objs = "".join(mesh_xml(tm, i + 1, pn, ext - 1) for i, (pn, tm, ext) in enumerate(parts))
+    top = len(parts) + 1
+    comps = "".join(f'<component objectid="{i + 1}"/>' for i in range(len(parts)))
+    mats = "".join(f'<base name="Filament {i + 1}" displaycolor="{c}FF"/>' for i, c in enumerate(COLORS))
+    model = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<model unit="millimeter" xml:lang="en-US" '
+        'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
+        'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">'
+        '<metadata name="Application">BambuStudio-01.10.00.00</metadata>'
+        '<metadata name="BambuStudio:3mfVersion">1</metadata>'
+        f'<metadata name="Title">{name}</metadata>'
+        f'<resources><basematerials id="1">{mats}</basematerials>{objs}'
+        f'<object id="{top}" name="{name}" type="model"><components>{comps}</components></object>'
+        f'</resources><build><item objectid="{top}" '
+        f'transform="1 0 0 0 1 0 0 0 1 {BED_CENTER[0]} {BED_CENTER[1]} 0" printable="1"/></build></model>')
+    cfg_parts = "".join(
+        f'<part id="{i + 1}" subtype="normal_part"><metadata key="name" value="{pn}"/>'
+        f'<metadata key="extruder" value="{ext}"/></part>' for i, (pn, _, ext) in enumerate(parts))
+    config = ('<?xml version="1.0" encoding="UTF-8"?>\n<config>'
+              f'<object id="{top}"><metadata key="name" value="{name}"/>'
+              f'<metadata key="extruder" value="1"/>{cfg_parts}</object>'
+              f'<plate><metadata key="plater_id" value="1"/><model_instance>'
+              f'<metadata key="object_id" value="{top}"/><metadata key="instance_id" value="0"/>'
+              '</model_instance></plate></config>')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml",
+                   '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                   '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'
+                   '<Default Extension="png" ContentType="image/png"/></Types>')
+        z.writestr("_rels/.rels",
+                   '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
+                   'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+        z.writestr("3D/3dmodel.model", model)
+        z.writestr("Metadata/model_settings.config", config)
 
 
 def svg(plate, relief, path):
@@ -107,11 +161,16 @@ def svg(plate, relief, path):
 if __name__ == "__main__":
     (ROOT / "models").mkdir(exist_ok=True)
     (ROOT / "vector").mkdir(exist_ok=True)
+    for f in (ROOT / "models").glob("*"):
+        f.unlink()
     for n in NAMES:
-        body, plate, relief = build(n)
-        tm = to_trimesh(body)
-        print(f"{n}: watertight={tm.is_watertight} extents={np.round(tm.extents, 2)} "
-              f"vol={tm.volume / 1000:.1f} cm3 text={np.round(np.array(text_shape(n).bounds), 1)}")
-        tm.export(ROOT / "models" / f"Namensschild_{n}.3mf")
-        tm.export(ROOT / "models" / f"Namensschild_{n}.stl")
+        base, top, plate, relief = build(n)
+        tb, tt = to_trimesh(base), to_trimesh(top)
+        both = trimesh.util.concatenate([tb, tt])
+        print(f"{n}: watertight={tb.is_watertight and tt.is_watertight} "
+              f"extents={np.round(both.extents, 2)} vol={(tb.volume + tt.volume) / 1000:.1f} cm3")
+        write_3mf(ROOT / "models" / f"Namensschild_{n}.3mf", f"Namensschild_{n}",
+                  [("Platte", tb, 1), ("Schrift", tt, 2)])
+        tb.export(ROOT / "models" / f"Namensschild_{n}_Platte.stl")
+        tt.export(ROOT / "models" / f"Namensschild_{n}_Schrift.stl")
         svg(plate, relief, ROOT / "vector" / f"Namensschild_{n}.svg")
