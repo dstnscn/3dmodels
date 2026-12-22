@@ -5,9 +5,11 @@ from shapely.geometry import box
 from shapely.geometry.polygon import orient
 from profil import *
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-C=11.5; WALL=2.0; O=C+WALL; R=3.0      # Innen-/Aussen-Halbmass
+C=11.5; WALL=2.0; O=C+WALL; R=2.0      # Innen-/Aussen-Halbmass
 LIP=1.8; OP=9.5; CAP=9.2; FL=11.2; FH=3.0; PROT=5.0; PLATE=2.2
 YR=YF-PRE; TOP=YR+FH                   # Flanschunterkante in Ruhe, Unterseite Lippe
+ECK=18.5                               # Eckpfosten innen: |x|+|y| >= ECK
+LOCH_B,LOCH_H=3.0,4.5; LOCH_Z=TOP-5.0  # Langloch schraeg durch die Ecke, fuer Schluesselring
 YB=8.0                                 # Hoehe Schnapprille
 
 def rr(h,r): return box(-h+r,-h+r,h-r,h-r).buffer(r,quad_segs=12)
@@ -21,6 +23,13 @@ def loft(*st):
     for (a,z0),(b,z1) in zip(st[:-1],st[1:]):
         m+=Manifold.batch_hull([ex(a,z0,z0+.001),ex(b,z1-.001,z1)])
     return m
+def ecke(s): return Polygon([(s-20,20),(20,s-20),(20,20)])      # Halbebene x+y>=s in der Ringecke
+def achteck(g,s):                                             # Ecken bei |x|+|y|=s kappen
+    return g.intersection(Polygon([(s,0),(0,s),(-s,0),(0,-s)]))
+def loch():
+    aus=(O*2**.5-R*(2**.5-1)); d=(ECK/2**.5+aus)/2            # mittig zwischen Pfosten und Aussenkante
+    g=LineString([(0,-(LOCH_H-LOCH_B)/2),(0,(LOCH_H-LOCH_B)/2)]).buffer(LOCH_B/2,quad_segs=16)
+    return ex(g,-20,20).rotate((90,0,0)).translate((d,0,LOCH_Z)).rotate((0,0,45))
 def bx(x0,x1,y0,y1,z0,z1): return ex(box(x0,y0,x1,y1),z0,z1)
 def prism(yz,hw):   # Profil in (y,z), entlang x
     return Manifold.hull_points(np.array([(x,y,z) for x in(-hw,hw) for y,z in yz],float))
@@ -29,20 +38,21 @@ def prism(yz,hw):   # Profil in (y,z), entlang x
 def gehaeuse():
     H=TOP+LIP
     m=loft((rr(O,R),0),(rr(O,R),H-1),(rr(O-1,R-1),H))
-    m-=ex(rr(C,1.0),-1,TOP); m-=ex(rr(OP,1.8),TOP-1,H+1)
-    for s in(1,-1): m-=prism([(s*(C-.1),YB-.7),(s*(C-.1),YB+.7),(s*(C+.5),YB+.1),(s*(C+.5),YB-.1)],7.6)
+    m-=ex(rr(C,1.0).difference(ecke(ECK)),-1,TOP); m-=ex(rr(OP,1.8),TOP-1,H+1)
+    for s in(1,-1): m-=prism([(s*(C-.1),YB-.7),(s*(C-.1),YB+.7),(s*(C+.5),YB+.1),(s*(C+.5),YB-.1)],6.9)
+    m-=loch()
     return m-bx(O-1.2,O+1,-4,4,-1,1.0)       # Kerbe zum Aufhebeln
 def taste():
     z=YR; t=z+FH+LIP
-    m=loft((rr(FL-.4,.8),z),(rr(FL,1.0),z+.4),(rr(FL,1.0),z+FH))
+    m=loft(*[(achteck(rr(h,1.0),ECK-.55),q) for h,q in((FL-.4,z),(FL,z+.4),(FL,z+FH))])
     m+=loft((rr(CAP,1.5),z+FH-.01),(rr(CAP,1.5),t),(rr(CAP-1.3,1.8),t+PROT-.8),(rr(CAP-2.1,1.4),t+PROT))
     return m-bx(-4.15,4.15,-B/2-.15,B/2+.15,z-1,z+5.4)
 def deckel():
     m=loft((rr(O-.6,R-.6),-PLATE),(rr(O,R),-PLATE+.6),(rr(O,R),0))
     for s in(1,-1):
         m+=bx(-9,9,*sorted((s*4.2,s*7.4)),-.01,YR-STROKE)      # Anschlag, bildet Schlitz fuer Einsatz
-        o=C-.15; m+=prism([(s*(o-1.2),-.01),(s*o,-.01),(s*o,9),(s*(o-.5),10),(s*(o-1.2),10)],7)
-        m+=prism([(s*(o-.1),YB-.6),(s*(o-.1),YB+.6),(s*(o+.5),YB)],7)
+        o=C-.15; m+=prism([(s*(o-1.2),-.01),(s*o,-.01),(s*o,9),(s*(o-.5),10),(s*(o-1.2),10)],6.3)
+        m+=prism([(s*(o-.1),YB-.6),(s*(o-.1),YB+.6),(s*(o+.5),YB)],6.3)
     return m
 def einsatz3d(p=None): # stehend, Dicke in y
     return ex(p or einsatz(),-B/2,B/2).rotate((90,0,0))
