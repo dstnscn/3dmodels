@@ -39,11 +39,12 @@ Fidget-Klicker im Tasten-Look, komplett gedruckt: Statt eines MX-Switches sitzt 
 
 ## Anpassen
 
-Ungetestet, Kräfte sind nur gerechnet. In `source/profil.py` (sofern nicht anders angegeben):
+Die erste Version wurde in PETG gedruckt, dort hielt der Deckel nicht im Gehäuse. Die Rastung ist seitdem deutlich kräftiger (0,75 statt 0,35 mm Überdeckung, längere Arme), diese Version ist noch nicht testgedruckt. In `source/profil.py` (sofern nicht anders angegeben):
 
 - Klick zu schwach: `INT` von 0,5 auf 0,6 erhöhen
 - Klick zu schwergängig: `INT` auf 0,4 senken
 - Loch größer oder kleiner: `LOCH_B` und `LOCH_H` in `source/make_klicker.py`
+- Deckel hält zu locker oder zu fest: `NASE` in `source/make_klicker.py`
 - Taste kommt nicht zurück: `PRE` (Vorspannung) erhöhen
 
 Danach `python3 source/make_klicker.py` ausführen, das Skript schreibt 3MF, STL und SVG neu.
