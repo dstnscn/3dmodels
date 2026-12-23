@@ -4,6 +4,8 @@ Geschenkbox im Tresor-Look: Am Handrad drehen, es klickt alle 10°, und vier Rie
 
 ![Vorschau](vorschau.png)
 
+*Rendering, kein Foto*
+
 ## Dateien
 
 | Datei | Beschreibung |

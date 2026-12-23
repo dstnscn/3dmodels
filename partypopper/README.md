@@ -4,6 +4,8 @@ Party Popper in Flaschenform, der ohne Knallladung funktioniert: Gummibänder sp
 
 ![Vorschau](vorschau.png)
 
+*Rendering, kein Foto*
+
 ## Dateien
 
 | Datei | Beschreibung |
