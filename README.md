@@ -12,6 +12,7 @@ Meine selbst erstellten 3D-Druckmodelle. Jedes Modell liegt in einem eigenen Ord
 | [Kerzenring](kerzenring/) – 4 Kerzen Ø 14 mm, Ø 150 × 20 mm, mit Passtest-Streifen | <img src="kerzenring/vorschau.png" width="160"> | 3MF, STL, Python |
 | [Namensschilder](namensschilder/) – Collin & Logan für Aufbewahrungskisten, 170 × 50 × 4,6 mm, zweifarbig, Kabelbinder-Schlitze | <img src="namensschilder/vorschau.png" width="160"> | 3MF, STL, SVG, Python |
 | [Klicker](klicker/) – Fidget-Klicker ohne Tastaturschalter, als Schlüsselanhänger, 27 × 27 × 31,7 mm, 4 Teile, gedruckter Klickmechanismus | <img src="klicker/vorschau.png" width="160"> | 3MF, STL, SVG, Python |
+| [Mini-Tresor](tresor/) – Geschenkbox mit Handrad, 4 Riegeln und Klick-Raster, Ø 76 × 72 mm, 9 Teile | <img src="tresor/vorschau.png" width="160"> | 3MF, STL, Python |
 
 ## Aufbau
 
