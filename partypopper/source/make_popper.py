@@ -1,15 +1,14 @@
 """Party Popper mit Gummiband: Flasche, Kolben, Korken, Zugstift, Sicherungsstift.
-Koordinaten der Flasche wie gedruckt: z=0 Halsoberkante (auf dem Bett), +z zur Muendung."""
-import os,sys,numpy as np,trimesh
+Einbaulage: z=0 Halsoberkante, +z zur Muendung. Gedruckt wird die Flasche auf der Muendung stehend."""
+import os,numpy as np,trimesh
 from manifold3d import Manifold,CrossSection
-from shapely.geometry import Polygon,LineString,Point,box
+from shapely.geometry import Polygon,Point,box
 from shapely.geometry.polygon import orient
-from shapely.ops import unary_union
-from shapely.affinity import translate
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-TEXT='2027'; L=100.; RK=25.; RI=22.6; HUB=42.; ZP=14.5      # Laenge, Koerper aussen/innen, Kolbenhub, Lage Zugstift
-RS,FL=5.,4.2; SP=.35                                        # Stange: Radius, halbe Flachseite, Spiel
-DV=96.; TIEF=12.                                            # Kolbenflaeche nach dem Schuss, Stange im Korken
+L=66.; RK=18.; RI=15.8; HUB=26.; ZP=10.       # Laenge, Koerper aussen/innen, Kolbenhub, Lage Zugstift
+RS,FL=4.,3.4; SP=.35                         # Stange: Radius, halbe Flachseite, Spiel
+RH,RL=8.,9.5                                 # Hals, Halslippe
+DV=63.; TIEF=9.                              # Kolbenflaeche nach dem Schuss, Stange im Korken
 def cs(p):
     ps=[p] if p.geom_type=='Polygon' else list(p.geoms); c=[]
     for q in map(orient,ps): c.append(np.array(q.exterior.coords)[:-1]);c+=[np.array(i.coords)[:-1] for i in q.interiors]
@@ -20,43 +19,36 @@ def cyl(r,a,b,r2=None): return Manifold.cylinder(b-a,r,r if r2 is None else r2,6
 def stange(d=0): return Point(0,0).buffer(RS+d,quad_segs=24).intersection(box(-9,-FL-d,9,FL+d))
 def quer(r,l,z,achse): 
     m=Manifold.cylinder(l,r,r,40).translate((0,0,-l/2)); m=m.rotate((0,90,0)) if achse=='x' else m.rotate((90,0,0)); return m.translate((0,0,z))
-def schrift():
-    from matplotlib.textpath import TextPath; from matplotlib.font_manager import FontProperties; import subprocess
-    f=subprocess.check_output(['fc-match','-f','%{file}','Archivo Black']).decode()
-    g=Polygon()
-    for q in TextPath((0,0),TEXT,size=21,prop=FontProperties(fname=f)).to_polygons(): g=g.symmetric_difference(Polygon(q).buffer(0))
-    x0,y0,x1,y1=g.bounds; g=translate(g,-(x0+x1)/2,-(y0+y1)/2)
-    def w(p): a=-np.pi/2-p[0]/RK; r=RK-.4+p[2]; return (r*np.cos(a),r*np.sin(a),76-p[1])
-    return ex(g,0,1.2).refine_to_length(1.2).warp(w)
 def flasche():
-    m=rev([(0,0),(12,0),(13,1),(13,7),(11,9),(11,20),(RK,34),(RK,L-7),(RK+1.2,L-5.8),(RK+1.2,L-.6),(RK+.6,L),(0,L)])
-    m-=rev([(0,19),(RS+SP,19),(RI,19+RI-RS-SP),(RI,L+1),(0,L+1)])
-    fin=Polygon([(23,32),(33,42),(33,52),(32.3,53),(30.2,53),(30.2,45.5),(29.5,44.8),(27.7,44.8),(27,45.5),(27,56),(23,60)])
-    f=ex(fin,-3,3).rotate((90,0,0)); m+=(f+f.rotate((0,0,180)))-cyl(RI+.6,0,99)
-    m-=ex(stange(SP),-1,20); m-=quer(2.3,40,ZP,'y')
+    zi=13.; zk=zi+RI-RS-SP
+    m=rev([(0,0),(RL-.8,0),(RL,.8),(RL,5),(RH,6.5),(RH,14),(RK,14+RK-RH),(RK,L-4.5),(RK+.9,L-3.6),(RK+.9,L-.4),(RK+.5,L),(0,L)])
+    # Haken: Schlitz ist zur Muendung offen, das Gummi wird von dort eingefaedelt
+    fin=Polygon([(16.5,21.5),(25.2,30),(25.2,L-.4),(24.8,L),(22.2,L),(22.2,31),(21.4,30.2),(20,30.2),(19.2,31),(19.2,L),(16.5,L)])
+    f=ex(fin,-2.5,2.5).rotate((90,0,0)); m+=f+f.rotate((0,0,180))
+    m-=rev([(0,zi),(RS+SP,zi),(RI,zk),(RI,L+1),(0,L+1)])
+    m-=ex(stange(SP),-1,zi+1); m-=quer(1.95,40,ZP,'y')
     for k in range(8):
-        a=np.radians(22.5+45*k); m-=cyl(3.5,10,45).translate((17.7*np.cos(a),17.7*np.sin(a),0))   # Luftloecher
-    return m+schrift()
-LS=DV-0+TIEF                                               # Kolbenflaeche bis Stangenende
-def kolben():
-    m=cyl(RI-.9,0,.5,RI-.5)+cyl(RI-.5,.5,10)-cyl(RI-2.3,2.6,11)
-    m+=cyl(13,2.5,10.5,RS)+ex(stange(),0,LS-1)+ex(stange(-.5),LS-1.01,LS)
-    m=m^(cyl(RI,0,10.6)+ex(stange(),0,LS))
-    return m-quer(2.3,30,DV-HUB-ZP,'y')-quer(1.7,30,LS-6,'x')
-def korken():
-    m=cyl(12.2,0,.8,13)+cyl(13,.8,13)+cyl(13,13,16,10.5)
-    m-=ex(stange(.2),-1,TIEF+.2); m-=quer(1.7,40,6,'x')
-    kern=box(-10.8,-20,10.8,20)
-    m-=ex(box(-20,-5.5,20,5.5).difference(kern),-1,20)+ex(box(-20,-5.5,20,5.5),14,20)          # Rille fuers Gummiband
+        a=np.radians(22.5+45*k); m-=cyl(2.8,8,32).translate((12.6*np.cos(a),12.6*np.sin(a),0))   # Luftloecher
     return m
+LS=DV+TIEF                                               # Kolbenflaeche bis Stangenende
+def kolben():
+    m=cyl(RI-.8,0,.4,RI-.4)+cyl(RI-.4,.4,8.5)-cyl(RI-2,2.2,9)
+    m+=cyl(9.5,2.1,8.5,RS)+ex(stange(),0,LS-1)+ex(stange(-.5),LS-1.01,LS)
+    m=m^(cyl(RI,0,8.6)+ex(stange(),0,LS))
+    return m-quer(1.95,30,DV-HUB-ZP,'y')-quer(1.4,30,LS-4.5,'x')
+def korken():
+    m=cyl(RL-.7,0,.7,RL)+cyl(RL,.7,9.7)+cyl(RL,9.7,12,7.4)
+    m-=ex(stange(.2),-1,TIEF+.2); m-=quer(1.4,40,4.5,'x')
+    rille=box(-20,-4.2,20,4.2)
+    return m-ex(rille.difference(box(-7.8,-20,7.8,20)),-1,20)-ex(rille,10.7,20)      # Rille fuers Gummiband
 def prisma(p,h,c): return Manifold.batch_hull([ex(p.buffer(-c),0,h),ex(p,c,h-c)])
 def zugstift():
-    r=Point(0,0).buffer(9.5,quad_segs=24).difference(Point(0,0).buffer(5.5,quad_segs=24))
-    return prisma(box(8,-1.8,40,1.8),3.6,.7)+ex(r.buffer(-.4),0,.4)+ex(r,.4,3.2)+ex(r.buffer(-.4),3.2,3.6)
-def sicherung(): return prisma(box(-10.3,-1.5,10.3,1.5),2.8,.6)
+    r=Point(0,0).buffer(7.5,quad_segs=24).difference(Point(0,0).buffer(4,quad_segs=24))
+    return prisma(box(6,-1.5,31,1.5),3,.6)+ex(r.buffer(-.4),0,.4)+ex(r,.4,2.6)+ex(r.buffer(-.4),2.6,3)
+def sicherung(): return prisma(box(-7.5,-1.2,7.5,1.2),2.2,.5)
 def tm(m): g=m.to_mesh();return trimesh.Trimesh(g.vert_properties[:,:3],g.tri_verts)
-def teile(): return {'Flasche':flasche(),'Kolben':kolben(),'Korken':korken(),'Zugstift':zugstift(),'Sicherungsstift':sicherung()}
-POS={'Flasche':(-35,0),'Kolben':(25,0),'Korken':(-5,-42),'Zugstift':(26,-42),'Sicherungsstift':(-38,-45)}
+def teile(): return {'Flasche':flasche().rotate((180,0,0)).translate((0,0,L)),'Kolben':kolben(),'Korken':korken(),'Zugstift':zugstift(),'Sicherungsstift':sicherung()}
+POS={'Flasche':(-28,0),'Kolben':(20,0),'Korken':(-22,-34),'Zugstift':(8,-30),'Sicherungsstift':(-2,-46)}
 if __name__=='__main__':
     sc=trimesh.Scene()
     for n,m in teile().items():
