@@ -9,6 +9,7 @@ Meine selbst erstellten 3D-Druckmodelle. Jedes Modell liegt in einem eigenen Ord
 | [Engelsflügel](engelsfluegel/) – Erzgebirge-Stil, 125 × 121 mm | <img src="engelsfluegel/vorschau.png" width="160"> | 3MF, STL (3 / 4 mm), SVG |
 | [Pastamatrize Weihnachten](pastamatrize-weihnachten/) – Philips Pasta Maker Avance / 7000, Ø 78,9 × 29 mm, Tannenbaum, Schneemann, Lebkuchenmann | <img src="pastamatrize-weihnachten/vorschau.png" width="160"> | 3MF, STL, SVG, Python |
 | [Krone](krone/) – massive Deko-Krone, 8 Zacken, Ø 99 mm (116,5 mm über die Kugeln) × 60,5 mm | <img src="krone/vorschau.png" width="160"> | 3MF, STL (4 mm), Python |
+| [Engelskrone](engelskrone/) – sehr schlicht und massiv, 6 Zacken, Ø 40 mm (außen oder innen) × 18 mm | <img src="engelskrone/vorschau.png" width="160"> | 3MF, STL, Python |
 | [Kerzenring](kerzenring/) – 4 Kerzen Ø 14 mm, Ø 150 × 20 mm, mit Passtest-Streifen | <img src="kerzenring/vorschau.png" width="160"> | 3MF, STL, Python |
 | [Namensschilder](namensschilder/) – Collin & Logan für Aufbewahrungskisten, 170 × 50 × 4,6 mm, zweifarbig, Kabelbinder-Schlitze | <img src="namensschilder/vorschau.png" width="160"> | 3MF, STL, SVG, Python |
 | [Klicker](klicker/) – Fidget-Klicker ohne Tastaturschalter, als Schlüsselanhänger, 27 × 27 × 31,7 mm, 4 Teile, gedruckter Klickmechanismus | <img src="klicker/vorschau.png" width="160"> | 3MF, STL, SVG, Python |
